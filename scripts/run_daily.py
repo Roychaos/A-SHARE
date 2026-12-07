@@ -54,11 +54,23 @@ def main() -> int:
     # ① 交易日判断（本地日历为空时经 akshare 拉取；网络失败会在此抛出并告警）
     cal.ensure_trade_calendar(conn, refresh=False)
     if not cal.is_trading_day(conn, day):
-        msg = f"{day} 非交易日，跳过。"
-        logger.info(msg)
-        S.add_run_log(conn, day, "skip", msg)
-        conn.close()
-        return 0
+        # ★ 2026-11 事故：GitHub 的 cron 把"周五 15:45"漂到周六 00:25 / 16:20，
+        #   周六被判定非交易日 → 连续三周直接跳过，不选股、不推送、不更新数据。
+        #   正确做法：非交易日就回退到**最近一个交易日**（周六运行 = 用周五收盘选股），
+        #   报告与批次都记在那个交易日的日期上。
+        prev = cal.latest_trading_day_on_or_before(conn, day) if hasattr(
+            cal, "latest_trading_day_on_or_before") else None
+        if prev is None:
+            row = conn.execute("SELECT MAX(date) FROM trade_cal WHERE date <= ?", (day,)).fetchone()
+            prev = row[0] if row else None
+        if not prev:
+            msg = f"{day} 非交易日且找不到最近交易日，跳过。"
+            logger.info(msg)
+            S.add_run_log(conn, day, "skip", msg)
+            conn.close()
+            return 0
+        logger.info("%s 非交易日 → 改用最近交易日 %s 选股建仓（cron 漂移到周末的兜底）", day, prev)
+        day = prev
 
     # ①.5 股票池为空时自动建（首次/全新环境）
     if not S.list_stock_meta(conn):

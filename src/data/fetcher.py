@@ -140,11 +140,17 @@ def fetch_history_safe(code: str, start_date: str, end_date: str,
                 last_err = exc
                 logger.debug("%s: %s/%r 失败: %s", code, src, adj, exc)
     if last_err is None:
-        # 所有源都被跳过（sources 为空 / 源名都不认识）时，原来直接 raise None
-        # 只会得到 `TypeError: exceptions must derive from BaseException`，
-        # 把真正的配置问题掩盖掉（CI 日志里出现过 46 次）。
+        # last_err 为空有两种情况，必须分开报：
+        #   a) 源名都不认识 / sources 为空 → 配置问题
+        #   b) 源都正常但**返回空数据**（停牌、退市、接口当天无数据）→ 不是配置问题
+        # 原来两者都报"没有可用行情源"，会误导排查（CI 日志里 601059/601198 就是 b）。
+        srcs = [s_ for s_ in sources if s_ in _SOURCES]
+        if not srcs:
+            raise RuntimeError(
+                f"没有任何可用的行情源（sources={list(sources)!r}），请检查配置 fetch.sources")
         raise RuntimeError(
-            f"没有任何可用的行情源（sources={list(sources)!r}），请检查配置 fetch.sources")
+            f"行情源返回空数据（已尝试 {srcs!r}，区间 {start_date}~{end_date}）："
+            f"该股可能停牌、退市或当日无行情")
     raise last_err
 
 

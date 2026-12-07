@@ -239,7 +239,8 @@ jobs:
       #   所以用「报告内容 md5」做闸门：内容没变就不再推第二次。
       # ★ 另一个坑：不能用 `date +%F` 定位报告。运行跨午夜时（例如 21:06 启动、00:42 完成），
       #   报告是按**启动日**命名的，用**完成日**去找必然找不到 → 静默跳过推送（2026-10-14 事故）。
-      #   改为：扫描最近几份报告，找"内容还没推送过"的最新一份。
+      #   改为：扫描最近几份报告，找"内容还没推送过"的最新一份（必须 sort -r，
+      #   2026-11-13 事故：写成升序 sort 时，推的是 3 天前的旧报告）。
       - name: Push report to WeChat (取最新一份未推送的报告；内容不变不重推)
         if: always() && steps.gate.outputs.skip != '1' && steps.gate.outputs.mode != 'backtest'
         env:
@@ -249,7 +250,7 @@ jobs:
           set +e
           target=""
           today_epoch=$(date -d "$(date +%F)" +%s)
-          for md in $(ls -1d output/20*/summary.md 2>/dev/null | sort | tail -6); do
+          for md in $(ls -1d output/20*/summary.md 2>/dev/null | sort -r | head -6); do
             d=$(basename "$(dirname "$md")")
             age=$(( (today_epoch - $(date -d "$d" +%s)) / 86400 ))
             if [ "$age" -gt 3 ]; then
