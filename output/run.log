@@ -703,3 +703,13 @@
 2026-12-12 13:20:28,445 WARNING run_daily: 失败 000007: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
 2026-12-12 13:20:28,445 WARNING run_daily: 失败 000008: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
 2026-12-12 13:20:28,448 ERROR run_daily: 本次零进展（成功 0 只，失败 30，熔断=True）—— 判定失败
+2026-12-12 23:39:47,589 INFO run_daily: == 每日流水线 2026-12-12 开始 ==
+2026-12-12 23:39:47,594 INFO run_daily: 2026-12-12 非交易日 → 改用最近交易日 2026-12-11 选股建仓（cron 漂移到周末的兜底）
+2026-12-12 23:42:34,583 INFO run_daily: 2026-12-11 入选 0 只: []
+2026-12-12 23:42:34,583 INFO run_daily: == 完成: 更新 0 只 / 0 根, 失败 30, 入选 0 ==
+2026-12-12 23:42:34,583 WARNING run_daily: 失败 000001: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
+2026-12-12 23:42:34,583 WARNING run_daily: 失败 000002: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
+2026-12-12 23:42:34,583 WARNING run_daily: 失败 000006: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
+2026-12-12 23:42:34,584 WARNING run_daily: 失败 000007: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
+2026-12-12 23:42:34,584 WARNING run_daily: 失败 000008: stock_zh_a_daily 已在 1.20.46 更名为 stock_zh_a_hist_sina，请改用 ak.stock_zh_a_hist_sina；参数与返回的列也可能有调整，用 ak.interface_info("stock_zh_a_hist_sina") 查看。完整对照见 https://akshare.akfamily.xyz/changelog.html#changelog-rename
+2026-12-12 23:42:34,623 ERROR run_daily: 本次零进展（成功 0 只，失败 30，熔断=True）—— 判定失败
