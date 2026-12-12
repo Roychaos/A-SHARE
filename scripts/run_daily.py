@@ -147,10 +147,17 @@ def main() -> int:
         status = "no_pick"
     S.add_run_log(conn, day, status, summary)
     conn.close()
-    # 只有"大面积失败/熔断"才返回非0（触发 CI 告警）；零星失败不阻断持久化与推送
+    # 退出码策略（2026-12-06 修订）：
+    #   只要**有进展**（成功更新了任何一只）就算成功 —— 补大量历史数据时被限流熔断是正常的，
+    #   它会让 CI 变红并跳过后续提交/推送步骤，反而丢失全部证据与已完成的进度。
+    #   真正需要告警的是"零进展"（源被彻底封死/配置错误）。
     n_fail = len(stats["failed"])
-    if stats.get("stopped_early") or n_fail >= 100:
+    if stats["codes"] == 0 and (stats.get("stopped_early") or n_fail >= 100):
+        logger.error("本次零进展（成功 0 只，失败 %d，熔断=%s）—— 判定失败", n_fail,
+                     stats.get("stopped_early"))
         return 1
+    if stats.get("stopped_early"):
+        logger.warning("被行情源限流熔断，但已成功更新 %d 只（下次运行会自动续传）", stats["codes"])
     return 0
 
 

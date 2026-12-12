@@ -202,6 +202,9 @@ jobs:
 
       - name: Run daily pipeline (fetch -> learn -> select -> cards, no push yet)
         if: steps.gate.outputs.skip != '1' && steps.gate.outputs.mode != 'backtest'
+        # ★ 失败也要让后面的"提交/推送/诊断"跑完：否则一次失败就什么都不提交，
+        #   远端只有"Already up to date"，我们连原因都看不到（2026-12-06 事故）。
+        continue-on-error: true
         env:
           TZ: Asia/Shanghai
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -222,6 +225,7 @@ jobs:
           retention-days: 30
 
       - name: Commit chart images (jsDelivr 图床)
+        if: always()
         continue-on-error: true   # 图片推送失败不能拖累微信推送
         run: |
           git checkout main 2>/dev/null || git checkout -b main
@@ -292,6 +296,48 @@ jobs:
             git commit -m "pushed markers $(date -u +%F)"
             git push origin main || echo "标记提交失败（不影响推送结果）"
           fi
+
+      - name: 诊断快照（失败也写，便于 git pull 后定位）
+        if: always()
+        continue-on-error: true
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          today=$(date +%F)
+          diag="output/diag_$today.txt"
+          mkdir -p output
+          {
+            echo "=== 诊断快照 $(date '+%F %T') ==="
+            echo "mode=${MODE:-unknown}"
+            echo "--- 数据库 ---"
+            python - <<'PY'
+          import sqlite3
+          try:
+              c = sqlite3.connect("data/screener.db")
+              q = lambda s: c.execute(s).fetchone()
+              print("行情最新日期 :", q("SELECT MAX(date) FROM daily_bar")[0])
+              print("日线总根数   :", q("SELECT COUNT(*) FROM daily_bar")[0])
+              print("股票池       :", q("SELECT COUNT(*) FROM stock_meta")[0])
+              print("模板数       :", q("SELECT COUNT(*) FROM template")[0])
+              print("模板锚点范围 :", q("SELECT MIN(anchor_date)||' ~ '||MAX(anchor_date) FROM template")[0])
+              try:
+                  print("持仓（未平） :", q("SELECT COUNT(*) FROM position WHERE status='open'")[0])
+                  print("已结算批次   :", q("SELECT COUNT(DISTINCT batch_date) FROM position WHERE status='closed'")[0])
+              except Exception as e:
+                  print("position 表   : 不可用", e)
+              print("最近运行日志 :")
+              for r in c.execute("SELECT date,status,msg FROM run_log ORDER BY id DESC LIMIT 5"):
+                  print("   ", r)
+          except Exception as e:
+              print("数据库读取失败:", e)
+          PY
+            echo "--- run.log 末尾 40 行 ---"
+            tail -40 output/run.log 2>/dev/null || echo "(无 run.log)"
+            echo "--- 输出目录（最近8天）---"
+            ls -1d output/20*/ 2>/dev/null | tail -8
+          } > "$diag" 2>&1
+          echo "诊断已写入 $diag"
+          cat "$diag"
 
       - name: Upload output for debug
         if: always()
